@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI PC Builder — Rebreathe</title>
+<style>
+  :root {
+    --bg: #0a0e14;
+    --panel: #111827;
+    --panel2: #0d1320;
+    --line: #2d3a52;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #00c896;
+    --accent2: #38bdf8;
+    --warn: #fbbf24;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at top right, #0f1a2c, var(--bg) 45%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 22px;
+  }
+  a { color: var(--accent2); }
+  h1 { font-size: 24px; }
+  h2 { font-size: 16px; margin-bottom: 10px; }
+  h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px; }
+  .sub { color: var(--muted); margin: 6px 0 18px; max-width: 760px; line-height: 1.5; font-size: 14px; }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+  .layout { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 13px;
+    text-align: center;
+  }
+  .tab.active { color: #03150f; background: var(--accent); border-color: var(--accent); }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 12px 0 5px; }
+  select, input[type=range] { width: 100%; }
+  select {
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel2);
+    color: var(--text); padding: 9px; font: inherit;
+  }
+  .tier-list { display: grid; gap: 8px; }
+  .tier {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    border: 1px solid var(--line); border-radius: 11px; padding: 11px 13px; cursor: pointer; background: var(--panel2);
+  }
+  .tier:hover { border-color: var(--accent); }
+  .tier.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tier b { font-size: 14px; }
+  .tier .price { color: var(--accent); font-weight: 700; font-size: 13px; }
+  .tier small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; }
+  .modelpick { display: grid; gap: 6px; max-height: 360px; overflow: auto; padding-right: 4px; }
+  .mp-group { color: var(--accent2); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin: 8px 0 2px; }
+  .mp {
+    display: flex; align-items: center; gap: 9px; padding: 7px 9px; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--panel2); cursor: pointer; font-size: 13px;
+  }
+  .mp:hover { border-color: var(--accent); }
+  .mp input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .mp .vram { margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  @media (max-width: 620px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .stat .k { color: var(--muted); font-size: 11px; }
+  .stat .v { font-size: 22px; font-weight: 800; margin-top: 3px; }
+  .stat .v.green { color: var(--accent); }
+  .stat .v.blue { color: var(--accent2); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  td .spec { color: var(--dim); font-size: 11px; }
+  .price-c { color: var(--accent); font-weight: 700; white-space: nowrap; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel2); color: var(--text); cursor: pointer; font-size: 12px; text-decoration: none; white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.amz { border-color: #ff990033; color: #ffcd80; }
+  .btn.primary { background: var(--accent); color: #03150f; border-color: var(--accent); font-weight: 700; }
+  .badge { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+  .badge.ok { background: #0d3324; color: var(--accent); }
+  .badge.no { background: #3a1414; color: var(--bad); }
+  .badge.multi { background: #1a2c3a; color: var(--accent2); }
+  .foot { color: var(--dim); font-size: 11px; margin-top: 10px; line-height: 1.5; }
+  .total-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: linear-gradient(135deg, #0d2818, var(--panel)); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 16px;
+  }
+  .total-bar .big { font-size: 26px; font-weight: 800; color: var(--accent); }
+  .gpu-tweak { display: grid; grid-template-columns: 1fr 90px; gap: 8px; }
+  .pill { font-size: 11px; color: var(--muted); }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .topbar a.home { font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <h1>🖥️ AI PC Builder</h1>
+    <a class="home" href="https://github.com/shiftbykrish/ai-pc-builder">GitHub ↗</a>
+  </div>
+  <p class="sub">Tell it which AI models you want to run (images, video, sound, LLMs via Ollama) — or pick a tier — and it sizes a whole PC, estimates how many models fit, how long each task takes, totals the cost, and gives you order links for every part.</p>
+
+  <div class="layout">
+    <!-- LEFT: controls -->
+    <div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active" data-mode="models" onclick="setMode('models')">Auto-size from models</div>
+          <div class="tab" data-mode="tier" onclick="setMode('tier')">Pick a tier</div>
+        </div>
+
+        <div id="panelModels">
+          <h3>Check the models you want loaded at once</h3>
+          <div id="modelPick" class="modelpick"></div>
+        </div>
+
+        <div id="panelTier" style="display:none">
+          <h3>Build tier</h3>
+          <div id="tierList" class="tier-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Tune the GPU</h3>
+        <p class="pill">VRAM is the #1 limit on how many models you can run. Override the auto pick here.</p>
+        <div class="gpu-tweak" style="margin-top:8px">
+          <select id="gpuSel" onchange="onTweak()"></select>
+          <select id="gpuCount" onchange="onTweak()"></select>
+        </div>
+        <div class="foot" id="gpuNote"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: results -->
+    <div>
+      <div class="total-bar">
+        <div>
+          <div class="pill">Estimated total build cost</div>
+          <div class="big" id="totalPrice">—</div>
+        </div>
+        <div class="btns">
+          <button class="btn primary" onclick="copyList()">📋 Copy parts list</button>
+          <button class="btn" onclick="openAllAmazon()">🛒 Open all on Amazon</button>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat"><div class="k">Total VRAM</div><div class="v green" id="sVram">—</div></div>
+        <div class="stat"><div class="k">Models resident at once</div><div class="v blue" id="sModels">—</div></div>
+        <div class="stat"><div class="k">Parallel jobs</div><div class="v" id="sJobs">—</div></div>
+        <div class="stat"><div class="k">Peak power draw</div><div class="v" id="sPower">—</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Recommended parts to order</h2>
+        <table>
+          <thead><tr><th>Component</th><th>Pick</th><th>Price</th><th>Order</th></tr></thead>
+          <tbody id="partsBody"></tbody>
+        </table>
+        <div class="foot">Prices are rough US street-price estimates (new, mid-2026) and will drift — the order buttons run a live search so you see current pricing/stock. Used 3090s are a great VRAM-per-dollar play if you're comfortable buying second-hand.</div>
+      </div>
+
+      <div class="card">
+        <h2>How long each task takes on this build</h2>
+        <table>
+          <thead><tr><th>Workload</th><th>Model</th><th>Fits?</th><th>Time / task</th><th>Throughput</th></tr></thead>
+          <tbody id="capBody"></tbody>
+        </table>
+        <div class="foot">Estimates assume a single GPU per job at typical settings (e.g. 1024px / 25 steps for images, Q4 quant for LLMs). Real times vary with resolution, steps, batch size, and software (ComfyUI, A1111, Ollama, vLLM). With multiple GPUs you run that many jobs in parallel.</div>
+      </div>
+
+      <div class="card">
+        <h2>Model capacity</h2>
+        <table>
+          <thead><tr><th>Model</th><th>Type</th><th>VRAM</th><th>Status</th><th>Run at once</th></tr></thead>
+          <tbody id="fitBody"></tbody>
+        </table>
+        <div class="foot">"Run at once" = how many copies fit in total VRAM. LLMs marked <span class="badge multi">multi-GPU</span> shard across cards. Ollama is your always-on "running the ship" model — keep one mid-size LLM resident and use leftover VRAM for image/sound jobs.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- DATA: GPUs (perf relative to RTX 4090 = 1.00) ----------
+const GPUS = [
+  { id: "4060ti16", name: "NVIDIA RTX 4060 Ti 16GB", vram: 16, price: 470, tdp: 165, perf: 0.32, note: "Best cheap 16GB entry; great for SDXL + 8–14B LLMs." },
+  { id: "3090",     name: "NVIDIA RTX 3090 24GB",     vram: 24, price: 800, tdp: 350, perf: 0.62, note: "Used-market VRAM king — 24GB cheaply. Verify warranty." },
+  { id: "4070tis",  name: "NVIDIA RTX 4070 Ti SUPER 16GB", vram: 16, price: 800, tdp: 285, perf: 0.62, note: "Fast 16GB, efficient, new." },
+  { id: "4080s",    name: "NVIDIA RTX 4080 SUPER 16GB", vram: 16, price: 1000, tdp: 320, perf: 0.75, note: "Fast 16GB for image/sound + medium LLMs." },
+  { id: "4090",     name: "NVIDIA RTX 4090 24GB",     vram: 24, price: 1900, tdp: 450, perf: 1.00, note: "The workhorse: 24GB + top consumer speed." },
+  { id: "5090",     name: "NVIDIA RTX 5090 32GB",     vram: 32, price: 2200, tdp: 575, perf: 1.50, note: "32GB + fastest — fits FLUX fp16 and 32B LLMs on one card." },
+];
+const gpuById = id => GPUS.find(g => g.id === id);
+
+// ---------- DATA: AI model catalog ----------
+// time = seconds on a 4090 (perf 1.0). For LLMs, tok = tokens/sec on a 4090.
+const MODELS = [
+  // images
+  { id: "sd15",  cat: "image", name: "Stable Diffusion 1.5", vram: 4,  time: 1.5, unit: "512px image" },
+  { id: "sdxl",  cat: "image", name: "SDXL 1.0",             vram: 10, time: 4,   unit: "1024px image" },
+  { id: "flux8", cat: "image", name: "FLUX.1 dev (fp8)",     vram: 12, time: 12,  unit: "1024px image" },
+  { id: "flux16",cat: "image", name: "FLUX.1 dev (fp16)",    vram: 24, time: 9,   unit: "1024px image" },
+  // video
+  { id: "anim",  cat: "video", name: "AnimateDiff",          vram: 10, time: 35,  unit: "2s clip" },
+  { id: "svd",   cat: "video", name: "Stable Video Diffusion", vram: 16, time: 180, unit: "4s clip (25f)" },
+  { id: "wan",   cat: "video", name: "Wan 2.1 (14B)",        vram: 24, time: 480, unit: "5s clip" },
+  { id: "hunyuan", cat: "video", name: "Hunyuan Video",      vram: 24, time: 600, unit: "5s clip" },
+  // sound
+  { id: "xtts",  cat: "sound", name: "XTTS v2 (voice)",      vram: 4,  time: 8,   unit: "30s speech" },
+  { id: "bark",  cat: "sound", name: "Bark (voice)",         vram: 6,  time: 25,  unit: "15s speech" },
+  { id: "music", cat: "sound", name: "MusicGen Large",       vram: 12, time: 45,  unit: "30s music" },
+  { id: "whisper", cat: "sound", name: "Whisper large-v3 (STT)", vram: 10, time: 12, unit: "10min audio" },
+  // llm (Ollama) — "running the ship"
+  { id: "llm8",  cat: "llm", name: "Llama 3.1 8B (Q4)",      vram: 6,  tok: 95, unit: "tokens/sec" },
+  { id: "llm14", cat: "llm", name: "Qwen2.5 14B (Q4)",       vram: 10, tok: 70, unit: "tokens/sec" },
+  { id: "llm32", cat: "llm", name: "Qwen2.5 32B (Q4)",       vram: 20, tok: 42, unit: "tokens/sec" },
+  { id: "llm70", cat: "llm", name: "Llama 3.1 70B (Q4)",     vram: 40, tok: 18, unit: "tokens/sec", shard: true },
+];
+const CAT_LABEL = { image: "AI image", video: "AI video", sound: "AI sound", llm: "Ollama / LLM" };
+const CAT_ORDER = ["image", "video", "sound", "llm"];
+const modelById = id => MODELS.find(m => m.id === id);
+
+// ---------- DATA: supporting parts (chosen by rules) ----------
+const RAM = [
+  { gb: 32,  name: "32GB DDR5-6000 (2x16)",  price: 95 },
+  { gb: 64,  name: "64GB DDR5-6000 (2x32)",  price: 185 },
+  { gb: 128, name: "128GB DDR5-5600 (4x32)", price: 410 },
+  { gb: 256, name: "256GB DDR5 ECC RDIMM (Threadripper)", price: 1050 },
+];
+const STORAGE = [
+  { tb: 2, name: "2TB NVMe Gen4 SSD",  price: 130 },
+  { tb: 4, name: "4TB NVMe Gen4 SSD",  price: 270 },
+  { tb: 8, name: "8TB NVMe Gen4 SSD",  price: 720 },
+];
+const PSU = [
+  { w: 750,  name: "750W 80+ Gold PSU",  price: 110 },
+  { w: 1000, name: "1000W 80+ Gold PSU", price: 180 },
+  { w: 1300, name: "1300W 80+ Platinum PSU", price: 270 },
+  { w: 1600, name: "1600W 80+ Titanium PSU", price: 420 },
+];
+
+function pickCpuPlatform(count) {
+  if (count >= 3) return {
+    cpu: { name: "AMD Threadripper 7960X (24c)", price: 1499 },
+    mobo: { name: "TRX50 motherboard (multi-GPU lanes)", price: 700 },
+    ramTier: 256, thread: true,
+  };
+  if (count === 2) return {
+    cpu: { name: "AMD Ryzen 9 7950X (16c)", price: 540 },
+    mobo: { name: "X670E motherboard (PCIe x8/x8)", price: 300 },
+  };
+  return {
+    cpu: { name: "AMD Ryzen 7 7700 (8c)", price: 290 },
+    mobo: { name: "B650 / X670 motherboard", price: 190 },
+  };
+}
+function pickCase(count) {
+  if (count >= 3) return { name: "Open-air mining/AI frame + 6x fans", price: 320, cool: { name: "GPU riser cables + extra cooling", price: 180 } };
+  if (count === 2) return { name: "Full-tower case (high airflow)", price: 220, cool: { name: "360mm AIO cooler", price: 160 } };
+  return { name: "Mid-tower case (airflow)", price: 130, cool: { name: "Air CPU cooler (tower)", price: 70 } };
+}
+function pickFrom(arr, key, min) { return arr.find(x => x[key] >= min) || arr[arr.length - 1]; }
+
+// ---------- STATE ----------
+let state = { mode: "models", card: "4090", count: 1, selected: new Set(["sdxl", "llm14", "xtts"]), tier: null };
+
+const TIERS = [
+  { id: "starter", name: "Starter creator", card: "4060ti16", count: 1, blurb: "SDXL images + an 8–14B LLM" },
+  { id: "creator", name: "Creator",         card: "4080s",    count: 1, blurb: "Fast images, MusicGen, 14B LLM" },
+  { id: "pro",     name: "Pro studio",       card: "4090",     count: 1, blurb: "FLUX, video, 32B LLM" },
+  { id: "studio",  name: "Studio (2× 4090)", card: "4090",     count: 2, blurb: "Parallel video + 70B LLM" },
+  { id: "max",     name: "Max (2× 5090)",    card: "5090",     count: 2, blurb: "64GB — everything at once" },
+];
+
+// ---------- BUILD COMPUTE ----------
+function autoSizeFromModels() {
+  const sel = [...state.selected].map(modelById).filter(Boolean);
+  if (!sel.length) return { card: "4060ti16", count: 1 };
+  const maxSingle = Math.max(...sel.map(m => m.vram));
+  const residentSum = sel.reduce((a, m) => a + m.vram, 0);
+
+  // need a card big enough for the largest single (non-shardable) model
+  const nonShardMax = Math.max(...sel.filter(m => !m.shard).map(m => m.vram), 0);
+  let candidates = GPUS.filter(g => g.vram >= nonShardMax).sort((a, b) => a.price - b.price);
+  let card = candidates[0] || gpuById("5090");
+
+  // shardable big model (e.g. 70B) needs total VRAM across cards
+  let count = 1;
+  if (maxSingle > card.vram) count = Math.ceil(maxSingle / card.vram);
+  count = Math.max(count, Math.ceil(residentSum / card.vram));
+  count = Math.min(count, 4);
+
+  // prefer 24GB+ card if we'd otherwise need 3+ small cards
+  if (count >= 3 && card.vram < 24) { card = gpuById("4090"); count = Math.min(4, Math.max(1, Math.ceil(residentSum / 24))); }
+  return { card: card.id, count };
+}
+
+function buildSpec() {
+  const card = gpuById(state.card);
+  const count = state.count;
+  const totalVram = card.vram * count;
+  const plat = pickCpuPlatform(count);
+  const cs = pickCase(count);
+
+  const ramNeed = Math.max(32, totalVram * 2);
+  const ram = plat.ramTier ? RAM.find(r => r.gb === plat.ramTier) : pickFrom(RAM, "gb", ramNeed);
+
+  // disk: base on whether video models selected / number resident
+  const selModels = [...state.selected].map(modelById).filter(Boolean);
+  const hasVideo = selModels.some(m => m.cat === "video") || count >= 2;
+  const storageNeed = count >= 3 ? 8 : (hasVideo || totalVram >= 40 ? 4 : 2);
+  const storage = pickFrom(STORAGE, "tb", storageNeed);
+
+  const peakW = Math.round(card.tdp * count + 220);
+  const psu = pickFrom(PSU, "w", Math.ceil(peakW * 1.4));
+
+  const parts = [];
+  parts.push({ comp: "GPU" + (count > 1 ? ` ×${count}` : ""), name: card.name, spec: `${card.vram}GB VRAM · ${card.tdp}W · ${card.note}`, price: card.price * count, qty: count, base: card.name });
+  parts.push({ comp: "CPU", name: plat.cpu.name, spec: "Feeds the GPU(s); more cores help data prep + video", price: plat.cpu.price, base: plat.cpu.name });
+  parts.push({ comp: "Motherboard", name: plat.mobo.name, spec: count >= 2 ? "Multiple PCIe x16 slots" : "Single GPU, room to grow", price: plat.mobo.price, base: plat.mobo.name });
+  parts.push({ comp: "RAM", name: ram.name, spec: `System RAM ≈ 2× VRAM (${totalVram}GB VRAM → ${ram.gb}GB)`, price: ram.price, base: ram.name });
+  parts.push({ comp: "Storage", name: storage.name, spec: "Model weights are huge (5–50GB each)", price: storage.price, base: storage.name });
+  parts.push({ comp: "Power supply", name: psu.name, spec: `Peak draw ≈ ${peakW}W + headroom`, price: psu.price, base: psu.name });
+  parts.push({ comp: "Case", name: cs.name, spec: count >= 2 ? "Fits multiple GPUs + airflow" : "Standard ATX airflow", price: cs.price, base: cs.name });
+  parts.push({ comp: "Cooling", name: cs.cool.name, spec: "Keep clocks high under long AI loads", price: cs.cool.price, base: cs.cool.name });
+
+  const total = parts.reduce((a, p) => a + p.price, 0);
+
+  // models resident: greedy fit by VRAM of *selected* (or whole catalog if none)
+  const residentList = selModels.length ? selModels : MODELS;
+  let used = 0, residentCount = 0;
+  residentList.slice().sort((a, b) => a.vram - b.vram).forEach(m => {
+    if (used + m.vram <= totalVram) { used += m.vram; residentCount++; }
+  });
+
+  return { card, count, totalVram, peakW, parts, total, residentCount, psu };
+}
+
+// ---------- TASK TIME HELPERS ----------
+function fmtTime(sec) {
+  if (sec < 1) return (sec * 1000).toFixed(0) + " ms";
+  if (sec < 90) return sec.toFixed(sec < 10 ? 1 : 0) + " s";
+  if (sec < 3600) return (sec / 60).toFixed(1) + " min";
+  return (sec / 3600).toFixed(1) + " hr";
+}
+function taskTime(model, card) { return model.time / card.perf; }       // seconds
+function llmRate(model, card) { return Math.round(model.tok * card.perf); } // tok/s
+
+// ---------- RENDER ----------
+function money(n) { return "$" + Math.round(n).toLocaleString(); }
+function amazon(q) { return "https://www.amazon.com/s?k=" + encodeURIComponent(q); }
+function newegg(q) { return "https://www.newegg.com/p/pl?d=" + encodeURIComponent(q); }
+
+function render() {
+  const b = buildSpec();
+
+  document.getElementById("totalPrice").textContent = money(b.total);
+  document.getElementById("sVram").textContent = b.totalVram + " GB";
+  document.getElementById("sModels").textContent = b.residentCount;
+  document.getElementById("sJobs").textContent = b.count + (b.count > 1 ? " parallel" : "");
+  document.getElementById("sPower").textContent = "~" + b.peakW + " W";
+
+  // parts
+  document.getElementById("partsBody").innerHTML = b.parts.map(p => `
+    <tr>
+      <td><b>${p.comp}</b></td>
+      <td>${p.name}<div class="spec">${p.spec}</div></td>
+      <td class="price-c">${money(p.price)}${p.qty > 1 ? `<div class="spec">${money(p.price / p.qty)} ea</div>` : ""}</td>
+      <td><div class="btns">
+        <a class="btn amz" target="_blank" rel="noopener" href="${amazon(p.base)}">Amazon</a>
+        <a class="btn" target="_blank" rel="noopener" href="${newegg(p.base)}">Newegg</a>
+      </div></td>
+    </tr>`).join("");
+
+  // capability table (representative tasks across all categories)
+  const card = b.card;
+  document.getElementById("capBody").innerHTML = MODELS.map(m => {
+    const fits = m.shard ? (b.totalVram >= m.vram) : (card.vram >= m.vram);
+    let time, thru;
+    if (m.cat === "llm") {
+      const r = llmRate(m, card);
+      time = fits ? `${r} tok/s` : "—";
+      thru = fits ? `~${(r / 500 * 60).toFixed(0)} short replies/min` : "—";
+    } else {
+      const t = taskTime(m, card);
+      time = fits ? fmtTime(t) : "—";
+      const perHr = 3600 / t;
+      thru = fits ? `${perHr >= 1 ? perHr.toFixed(0) : perHr.toFixed(1)} / hour` : "needs more VRAM";
+    }
+    return `<tr>
+      <td>${CAT_LABEL[m.cat]}</td>
+      <td>${m.name}<div class="spec">${m.unit}</div></td>
+      <td>${fits ? '<span class="badge ok">yes</span>' : '<span class="badge no">no</span>'}</td>
+      <td>${time}</td>
+      <td class="spec">${thru}</td>
+    </tr>`;
+  }).join("");
+
+  // model capacity / fit
+  document.getElementById("fitBody").innerHTML = MODELS.map(m => {
+    const single = card.vram >= m.vram;
+    const onTotal = b.totalVram >= m.vram;
+    let status, atOnce;
+    if (single) { status = '<span class="badge ok">fits on 1 GPU</span>'; atOnce = Math.floor(b.totalVram / m.vram); }
+    else if (onTotal && (m.shard || b.count > 1)) { status = '<span class="badge multi">multi-GPU</span>'; atOnce = m.shard ? 1 : Math.floor(b.totalVram / m.vram); }
+    else { status = '<span class="badge no">too big</span>'; atOnce = 0; }
+    return `<tr>
+      <td>${m.name}</td>
+      <td class="spec">${CAT_LABEL[m.cat]}</td>
+      <td>${m.vram} GB</td>
+      <td>${status}</td>
+      <td>${atOnce > 0 ? atOnce + "×" : "—"}</td>
+    </tr>`;
+  }).join("");
+
+  // gpu note + sync selectors
+  document.getElementById("gpuNote").textContent = `${card.name} — ${card.note}`;
+  document.getElementById("gpuSel").value = card.id;
+  document.getElementById("gpuCount").value = String(b.count);
+
+  window._lastBuild = b;
+}
+
+// ---------- UI WIRING ----------
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.mode === mode));
+  document.getElementById("panelModels").style.display = mode === "models" ? "" : "none";
+  document.getElementById("panelTier").style.display = mode === "tier" ? "" : "none";
+  recompute();
+}
+function recompute() {
+  if (state.mode === "models") {
+    const a = autoSizeFromModels();
+    state.card = a.card; state.count = a.count;
+  } else if (state.tier) {
+    const t = TIERS.find(x => x.id === state.tier);
+    state.card = t.card; state.count = t.count;
+  }
+  render();
+}
+function onTweak() {
+  state.card = document.getElementById("gpuSel").value;
+  state.count = parseInt(document.getElementById("gpuCount").value, 10);
+  render(); // manual override — don't re-auto-size
+}
+function toggleModel(id, on) { if (on) state.selected.add(id); else state.selected.delete(id); if (state.mode === "models") recompute(); }
+function selectTier(id) {
+  state.tier = id;
+  document.querySelectorAll(".tier").forEach(el => el.classList.toggle("active", el.dataset.tier === id));
+  recompute();
+}
+function copyList() {
+  const b = window._lastBuild; if (!b) return;
+  const lines = ["AI PC build — estimated " + money(b.total), "Total VRAM: " + b.totalVram + "GB · Peak ~" + b.peakW + "W", ""];
+  b.parts.forEach(p => lines.push(`- ${p.comp}: ${p.name} — ${money(p.price)}`));
+  lines.push("", "Prices are estimates; search links give live pricing.");
+  navigator.clipboard.writeText(lines.join("\n")).then(() => alert("Parts list copied!"));
+}
+function openAllAmazon() {
+  const b = window._lastBuild; if (!b) return;
+  if (!confirm("Open " + b.parts.length + " Amazon search tabs?")) return;
+  b.parts.forEach(p => window.open(amazon(p.base), "_blank", "noopener"));
+}
+
+// ---------- INIT ----------
+function initControls() {
+  // model checklist grouped by category
+  let html = "";
+  CAT_ORDER.forEach(cat => {
+    html += `<div class="mp-group">${CAT_LABEL[cat]}</div>`;
+    MODELS.filter(m => m.cat === cat).forEach(m => {
+      const checked = state.selected.has(m.id) ? "checked" : "";
+      html += `<label class="mp"><input type="checkbox" ${checked} onchange="toggleModel('${m.id}', this.checked)"><span>${m.name}</span><span class="vram">${m.vram}GB</span></label>`;
+    });
+  });
+  document.getElementById("modelPick").innerHTML = html;
+
+  // tiers
+  document.getElementById("tierList").innerHTML = TIERS.map(t => {
+    const c = gpuById(t.card);
+    const est = c.price * t.count;
+    return `<div class="tier" data-tier="${t.id}" onclick="selectTier('${t.id}')">
+      <div><b>${t.name}</b><small>${t.count > 1 ? t.count + "× " : ""}${c.name.replace("NVIDIA ", "")} · ${t.blurb}</small></div>
+      <div class="price">~${money(est * 1.45)}</div>
+    </div>`;
+  }).join("");
+
+  // gpu selectors
+  document.getElementById("gpuSel").innerHTML = GPUS.map(g => `<option value="${g.id}">${g.name.replace("NVIDIA ", "")} (${g.vram}GB)</option>`).join("");
+  document.getElementById("gpuCount").innerHTML = [1, 2, 3, 4].map(n => `<option value="${n}">${n}× GPU</option>`).join("");
+}
+
+initControls();
+recompute();
+</script>
+</body>
+</html>
